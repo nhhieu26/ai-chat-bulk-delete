@@ -188,20 +188,21 @@
       const byId = new Map(items.map((c) => [c.id, c]));
       if (!confirm(`Xóa ${ids.length} cuộc trò chuyện trên ${siteName}? Không thể hoàn tác.`)) return;
       busy = true; update();
-      let ok = 0, fail = 0;
+      let ok = 0, fail = 0, goHome = false;
       for (const id of ids) {
         try {
           await site.del(byId.get(id));
           ok++; selected.delete(id); items = items.filter((c) => c.id !== id);
           hideInSidebar(id);
           rowEls.get(id)?.remove(); rowEls.delete(id); update();
-          if (location.pathname.endsWith(id)) location.href = site === claude ? '/new' : site === gemini ? '/app' : '/';
+          if (location.pathname.endsWith(id)) goHome = true;
         } catch (e) { fail++; if (/429/.test(e.message)) await sleep(5000); }
         setStatus(`Đang xóa… ${ok + fail}/${ids.length} (lỗi: ${fail})`);
         await sleep(site === gemini ? 800 : 400);
       }
       busy = false; render();
       setStatus(`Xong: đã xóa ${ok}, lỗi ${fail}.`);
+      if (goHome) location.href = site === claude ? '/new' : site === gemini ? '/app' : '/';
     };
     site.list(setStatus).then((r) => { items = r; setStatus(`Đã tải ${r.length} cuộc trò chuyện.`); render(); })
       .catch((e) => setStatus('Lỗi: ' + e.message));
